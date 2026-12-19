@@ -37,6 +37,12 @@ var CONFIG = {
   BLOCKED_NAME: "Blocked",
   // Comma separate to copy more than one person. Empty sends no email.
   NOTIFY_TO: "info@starlit-events.com",
+  // Test posts (test=1) go to the Tests tab and email ONLY TEST_TO, subject "TEST: ...", never the client.
+  // Never test the live form without test=1.
+  TESTS_NAME: "Tests",
+  TEST_TO: "kal@renderanalytics.net",
+  // Every real request email is also sent BCC here, so a stopped email is noticed the same day. Not on tests.
+  BCC: "kal@renderanalytics.net",
   TIME_ZONE: "America/Toronto",
 
   // Branded email. The logo is a PNG on the client's own site (Gmail drops SVG), about 240px wide.
@@ -120,8 +126,11 @@ function doPost(e) {
   var p = (e && e.parameter) || {};
   try {
     var r = collect_(p);
+    var test = String(p.test || "") === "1";
     var bot = botReason_(p, r);
     if (bot) { block_(r, bot); return ok_(); }
+    var spam = spamReason_(r);
+    if (spam) { block_(r, spam); return ok_(); }
     if (r.turnstile === "fail") {
       block_(r, "Spam check failed" + (p.turnstile_detail ? " (" + String(p.turnstile_detail).slice(0, 80) + ")" : ""));
       return ok_();
@@ -130,8 +139,8 @@ function doPost(e) {
     r.quality = q.length ? "Check" : "Looks good";
     r.quality_reason = q.join("; ");
     // Sheet FIRST: if the email fails, the lead is still kept.
-    sheet_(CONFIG.SHEET_NAME, leadHeader_()).appendRow(leadRow_(r));
-    try { notify_(r); } catch (mailErr) { console.error("MAIL FAILED: " + mailErr); }
+    sheet_(test ? CONFIG.TESTS_NAME : CONFIG.SHEET_NAME, leadHeader_()).appendRow(leadRow_(r));
+    try { notify_(r, test); } catch (mailErr) { console.error("MAIL FAILED: " + mailErr); }
     return ok_();
   } catch (err) {
     console.error("SUBMISSION FAILED: " + err);
@@ -173,6 +182,82 @@ function botReason_(p, r) {
  * types a secret into a browser field). Without it every direct post is "direct": saved, emailed, unverified.
  * Needs the script.external_request scope in appsscript.json, which Kal grants.
  */
+/**
+ * CONTENT SPAM FILTER (seo-forge v3.19 spam-filter.gs, plus the pitch and fake-phone rules added for
+ * Starlit on Dec 19 2026). Turnstile, the honeypot and min-time stop bots. They do not stop a person
+ * typing a pitch: a "list your site in our travel catalog, reply yes" message with phone (100) 000-0000
+ * reached the client that day. Each HARD rule is narrow: a match sends the row to the Blocked tab (kept
+ * with the reason, never emailed). SOFT rules only add a "Check:" reason.
+ */
+// Links a real customer sends: a map pin, a venue or social page, the client's own site.
+var SPAM_OK_LINK = /(google\.[a-z.]+\/maps|maps\.google\.|maps\.app\.goo\.gl|goo\.gl\/maps|maps\.apple\.com|instagram\.com|facebook\.com|fb\.me|tiktok\.com|pinterest\.[a-z.]+|starlit-events\.com)/i;
+// A link: http(s), www., a bare domain with a path (bit.ly/x), BBCode or an HTML anchor.
+var SPAM_LINK = /(https?:\/\/\S+|\bwww\.\S+|\b[a-z0-9-]+\.[a-z]{2,10}\/\S*|\[url|<a\s+href)/ig;
+// Pitches and junk. Kept to words customers of a local business do not write.
+var SPAM_WORDS = /\b(seo|backlinks?|guest\s+posts?|link\s+building|crypto(?:currency)?|bitcoin|btc|forex|binary\s+options|casino|betting|viagra|cialis|porn|escorts?|dating\s+site|loan\s+offer|investment\s+opportunity|validate\s+(?:your\s+)?skills|first\s+page\s+(?:of|on)\s+google|rank(?:ing)?\s+(?:higher|on\s+google|#?1)|increase\s+your\s+(?:traffic|sales|revenue)|web\s+traffic|lead\s+generation\s+services?|virtual\s+assistant\s+services?|unsubscribe)\b/i;
+// Listing and directory pitches: "list starlit-events.com in our travel catalog", "send one word, yes",
+// "register yourself here", "we take no commission", "if you say no, I will not write again".
+var SPAM_PITCH = /\b(travel\s+catalog(?:ue)?|(?:business|online|travel)\s+(?:directory|listing)|(?:list|feature|add|include)\s+(?:your\s+(?:site|website|business|company|venue)|[a-z0-9-]+\.[a-z]{2,10})\s+(?:in|on|to)\b|send\s+(?:me\s+)?(?:one|a\s+single|the)\s+word|(?:write|reply|answer|respond|send)\s+(?:with\s+|back\s+|me\s+)?(?:one\s+word,?\s+|a\s+)?["'\u201c\u2018]yes|catalog(?:ue)?\s+for\s+travel|register\s+yourself|no\s+commission|(?:will\s+not|won'?t)\s+(?:write|contact\s+you|email\s+you)\s+again|(?:through|via)\s+your\s+(?:contact\s+)?form|sponsored\s+(?:post|article)|website\s+(?:redesign|design\s+services?))\b/i;
+// Money pitches: "$50,000,000", "$5000000", "earn $3,000".
+var SPAM_MONEY = /(\$\s?\d{1,3}(?:,\d{3}){2,}|\$\s?\d{7,}|\b(?:earn|make)\s+\$\s?\d)/i;
+// Cyrillic, Chinese, Japanese, Korean.
+var SPAM_SCRIPT = /[\u0400-\u04FF\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7AF]/;
+var SPAM_NAME_KEYS = ["name", "lastname", "full_name", "first_name", "last_name"];
+var SPAM_SKIP_KEYS = /^(received|test|page_url|referrer|first_referrer|ad_source|gclid|gbraid|wbraid|fbclid|msclkid|utm_\w+|landing_page|quality|quality_reason|turnstile|country|city|device|lang|source|emailed|form_ms|via|service|event_date|inquiry_items)$/;
+
+/** A placeholder phone: (100) 000-0000, 555-5555, 1234567890. The last seven digits all the same, or a run. */
+function fakePhone_(s) {
+  var d = String(s || "").replace(/\D/g, "");
+  if (d.length < 7) return false;
+  if (/^(\d)\1+$/.test(d)) return true;
+  if (/^(\d)\1{6}$/.test(d.slice(-7))) return true;
+  return "01234567890".indexOf(d) >= 0 || "9876543210".indexOf(d) >= 0;
+}
+
+/** A reason to block (Blocked tab, no email), or "" for a lead that looks like a person. */
+function spamReason_(r) {
+  var names = [];
+  SPAM_NAME_KEYS.forEach(function (k) { var v = String(r[k] || "").trim(); if (v) names.push(v); });
+  var freeText = [];
+  Object.keys(r).forEach(function (k) {
+    if (SPAM_SKIP_KEYS.test(k) || SPAM_NAME_KEYS.indexOf(k) >= 0 || k === "phone" || k === "email") return;
+    var v = r[k];
+    if (typeof v === "string" && v.trim()) freeText.push(v);
+  });
+  // Email addresses are not links: drop them before looking for links.
+  var text = (names.join(" ") + "\n" + freeText.join("\n")).replace(/[^\s@]+@[^\s@]+\.[a-z]{2,}/ig, " ");
+
+  var links = text.match(SPAM_LINK) || [];
+  for (var i = 0; i < links.length; i++) {
+    if (!SPAM_OK_LINK.test(links[i])) return "Link in the form (" + links[i].slice(0, 60) + ")";
+  }
+  var w = SPAM_WORDS.exec(text);
+  if (w) return 'Spam words ("' + w[0] + '")';
+  var p = SPAM_PITCH.exec(text);
+  if (p) return 'Sales pitch ("' + p[0] + '")';
+  var m = SPAM_MONEY.exec(text);
+  if (m) return 'Money pitch ("' + m[0] + '")';
+  if (SPAM_SCRIPT.test(text)) return "Written in a script a local customer does not use";
+  if (fakePhone_(r.phone)) return "Placeholder phone number (" + String(r.phone).slice(0, 20) + ")";
+  // A bot types the name into every box: the same name in a field that is not a name field.
+  for (var n = 0; n < names.length; n++) {
+    var nm = names[n].toLowerCase();
+    if (nm.length < 3) continue;
+    for (var f = 0; f < freeText.length; f++) {
+      if (String(freeText[f]).trim().toLowerCase() === nm) return 'The name "' + names[n].slice(0, 40) + '" was typed into another box';
+    }
+  }
+  return "";
+}
+
+/** Soft signs: added to the "Check:" reasons, the lead is still saved and emailed. */
+function spamFlags_(r) {
+  var why = [];
+  var nm = String(r.name || "").trim();
+  if (/^[A-Z][a-z]+[A-Z][a-z]+$/.test(nm)) why.push('Name "' + nm + '" looks machine-made (no space)');
+  return why;
+}
+
 function verifyDirect_(token) {
   token = String(token || "").trim();
   var secret = PropertiesService.getScriptProperties().getProperty("TURNSTILE_SECRET");
@@ -216,6 +301,7 @@ function qualityFlags_(r) {
       !/^https?:\/\/(www\.)?(google|bing|yahoo|duckduckgo)\./.test(ref))) {
     why.push("Came from a Display placement (" + ref.replace(/^https?:\/\//, "").split("/")[0] + ")");
   }
+  why = why.concat(spamFlags_(r));
   // A spam check that did not run (ad blocker, old page) is shown in the email but is not a reason to doubt a lead.
   return why;
 }
@@ -325,8 +411,8 @@ function short_(url) {
   return String(url || "").replace(/^https?:\/\/(www\.)?/, "").split("?")[0].replace(/\/$/, "") || "";
 }
 
-function notify_(r) {
-  if (!CONFIG.NOTIFY_TO) return;
+function notify_(r, test) {
+  if (!CONFIG.NOTIFY_TO && !test) return;
   var C = { ink: "#15120e", gold: "#e6c068", goldDeep: "#b8913a", text: "#2a241d", muted: "#6f6559", cream: "#f8f3ea", line: "#ece3d3", white: "#ffffff" };
   var F = "Georgia,'Times New Roman',serif";
   var S = "-apple-system,'Segoe UI',Helvetica,Arial,sans-serif";
@@ -407,6 +493,9 @@ function notify_(r) {
         '<div style="font:400 15px/1.5 ' + S + ';color:#d9cfbf;margin-top:6px">' + esc_(service) + (eventDate ? ' &middot; ' + esc_(eventDate) : '') + '</div>' +
       '</td></tr>' +
       '<tr><td style="height:4px;background:' + C.gold + ';font-size:0;line-height:0">&nbsp;</td></tr>' +
+      // Test banner: only on test=1 posts, which never reach the client.
+      (test ? '<tr><td style="padding:18px 28px 0"><div style="background:#fbf3e2;border-left:4px solid ' + C.goldDeep + ';border-radius:6px;padding:12px 14px;font:400 14px/1.5 ' + S + ';color:' + C.text +
+        '"><b>Test message, not sent to the client.</b> Sent only to ' + esc_(CONFIG.TEST_TO) + '.</div></td></tr>' : '') +
       (flagged ? '<tr><td style="padding:18px 28px 0"><div style="background:#fbf3e2;border-left:4px solid ' + C.gold + ';border-radius:6px;padding:12px 14px;font:400 14px/1.5 ' + S + ';color:' + C.text +
         '"><b>Worth a second look:</b> ' + esc_(r.quality_reason) + '</div></td></tr>' : '') +
       // Buttons, stacked.
@@ -427,7 +516,7 @@ function notify_(r) {
         ' &middot; <a href="' + CONFIG.SITE_URL + '" style="color:' + C.gold + ';text-decoration:none">starlit-events.com</a></td></tr>' +
     '</table></td></tr></table></body></html>';
 
-  var text = ["New website request: " + service, "", "Name: " + who, "Phone: " + phone];
+  var text = [(test ? "TEST MESSAGE, NOT SENT TO THE CLIENT. " : "") + "New website request: " + service, "", "Name: " + who, "Phone: " + phone];
   if (r.email) text.push("Email: " + r.email);
   if (eventDate) text.push("Event date: " + eventDate);
   if (r.message) text.push("", "Message:", r.message);
@@ -444,14 +533,15 @@ function notify_(r) {
   text.push("Received " + when);
 
   var opts = {
-    to: CONFIG.NOTIFY_TO,
-    subject: (flagged ? "Check: " : "") + "New request from " + who + " (" + service + (eventDate ? ", " + eventDate : "") + ")",
+    to: test ? CONFIG.TEST_TO : CONFIG.NOTIFY_TO,
+    subject: (test ? "TEST: " : "") + (flagged ? "Check: " : "") + "New request from " + who + " (" + service + (eventDate ? ", " + eventDate : "") + ")",
     body: text.join("\n"),
     htmlBody: html,
     inlineImages: { starlitlogo: Utilities.newBlob(Utilities.base64Decode(LOGO_B64), "image/png", "starlit-logo.png") },
     name: CONFIG.SITE_NAME + " website"
   };
   if (validEmail) opts.replyTo = r.email;
+  if (!test && CONFIG.BCC) opts.bcc = CONFIG.BCC;
   MailApp.sendEmail(opts);
 }
 
