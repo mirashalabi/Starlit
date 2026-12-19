@@ -1022,3 +1022,10 @@ body:has(.hero--city) .site-header[data-scrolled] .header-phone:hover { backgrou
 /* The header's call and menu buttons never shrink below their 52px circle; on the narrowest covers (280px) the gaps give way instead. */
 .header-call, .nav-toggle { flex: none; }
 @media (max-width: 300px) { .site-header__inner { gap: 12px; } .header-call + .nav-toggle { margin-left: 6px; } }
+
+/* Wide screens (1800px+): the menu fills the row instead of leaving a ~500px empty run after the logo at 2560.
+   The links sit centred between the logo and the call and quote buttons, with wider spacing (eye_audit headergap). */
+@media (min-width: 1800px) {
+  .nav { flex: 1; }
+  .nav__list { margin-inline: auto; gap: clamp(38px, 2.6vw, 64px); }
+}
