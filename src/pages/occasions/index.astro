@@ -24,9 +24,9 @@ const crumbs = [{ name: 'Events', path: '/events/' }, { name: 'Occasions', path:
   <section class="section on-light" aria-label="All occasions">
     <div class="wrap">
       <div class="event-cards cards-3">
-        {occasions.map((o) => (
+        {occasions.map((o, i) => (
           <a class="event-card" href={`/occasions/${o.slug}/`} style="min-height:clamp(320px,28vw,440px)">
-            <span class="event-card__img"><Photo name={o.photo} alt="" sizes="(min-width: 760px) 33vw, 100vw" maxWidth={1280} /></span>
+            <span class="event-card__img"><Photo name={o.photo} alt="" sizes="(min-width: 760px) 33vw, 100vw" maxWidth={1280} eager={i < 3} /></span>
             <h2 class="display-s">{o.name}</h2>
             <p>{o.card}</p>
             <span class="link-arrow">View <Icon name="arrow" /></span>
