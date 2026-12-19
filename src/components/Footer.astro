@@ -32,7 +32,7 @@ const year = new Date().getFullYear();
       </nav>
     </div>
     <div class="footer__legal">
-      <p>&copy; {year} {site.name} · {nav.filter((n) => n.href !== '/').map((n, i) => <Fragment>{i > 0 && ' · '}<a href={n.href}>{n.label}</a></Fragment>)} · <a href="/about/">About</a> · <a href="/service-areas/">Service Areas</a> · <a href="/privacy/">Privacy</a> · <a href="/sitemap/">Sitemap</a></p>
+      <p>&copy; {year} {site.name} · {nav.filter((n) => n.href !== '/').map((n, i) => <Fragment>{i > 0 && ' · '}<a href={n.href}>{n.label}</a></Fragment>)} · <a href="/about/">About</a> · <a href="/service-areas/">Service Areas</a> · <a href="/privacy/">Privacy</a> · <a href="/accessibility/">Accessibility</a> · <a href="/sitemap/">Sitemap</a></p>
       <p class="credit">Smart Website Built by <a href={site.credit.href}>{site.credit.label}</a></p>
     </div>
   </div>

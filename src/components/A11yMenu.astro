@@ -1,0 +1,302 @@
+---
+// seo-forge v3.12.5 accessibility menu: ten profiles for named needs (low vision, color blind, dyslexia, ADHD,
+// cognitive and learning, autism and sensory, seizure safe, light sensitive, motor and keyboard, older adults)
+// and 21 tools in three groups. Kal, Dec 4 2026: "i want more options for more disabilities too". Styles:
+// templates/css/a11y.css (themed to the site). The /accessibility/ statement page lists the same tools.
+//
+// Head script (before first paint, so there is no flash), keep the TOGGLES list in step with the script below:
+//   <script is:inline>try{var s=JSON.parse(localStorage.getItem('site-a11y')||'{}')||{},c=document.documentElement.classList;
+//   ['text','lh','ls'].forEach(function(k){if(s[k]>=1&&s[k]<=3)c.add('a11y-'+k+'-'+s[k])});
+//   ['readable','left','links','headings','guide','line','contrast','dark','gray','lowsat','still','noimg','speak','mag','focus','targets','cursor','unstick'].forEach(function(k){if(s[k]===true)c.add('a11y-'+k)})}catch(e){}</script>
+// The motion module should treat html.a11y-still like prefers-reduced-motion (listen for the "a11y-change" event).
+// TRAP (found Dec 4 2026): state classes on <html> are "a11y-<key>". No element of the menu may use a class of that
+// form, or document.querySelector('.a11y-<key>') returns <html> once the tool is on (the magnifier bubble was
+// "a11y-mag" and the script grabbed the whole page). Elements here use other names (magbox, reading-line).
+// Test: save every toggle in localStorage, reload, and check the page and the console.
+//
+// The original note: the accessibility menu from Kal's screenshot. Choices are classes on <html> (src/styles/a11y.css), saved in
+// localStorage under "site-a11y" and applied before first paint by the inline head script below (copy it into the layout <head>).
+const i = (d: string) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const icons = {
+  text: i('<path d="M4 7V5h11v2M9.5 5v14M7 19h5"/><path d="M14 12v-1.5h7V12M17.5 10.5V19M16 19h3"/>'),
+  lh: i('<path d="M11 6h10M11 12h10M11 18h10"/><path d="M5 4v16M3 6l2-2 2 2M3 18l2 2 2-2"/>'),
+  ls: i('<path d="M3 17l3.5-10L10 17M4.2 13.5h4.6"/><path d="M14 7h7M14 7v10"/><path d="M3 21h18M5 19l-2 2 2 2M19 19l2 2-2 2"/>'),
+  font: i('<path d="M4 19l5-14h2l5 14M6.5 13h7"/><path d="M18 9v10M16 19h4"/>'),
+  links: i('<path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1"/><path d="M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1"/>'),
+  guide: i('<rect x="3" y="9" width="18" height="6" rx="1.5"/><path d="M3 4h18M3 20h18" opacity=".45"/>'),
+  contrast: i('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>'),
+  gray: i('<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/><path d="M12 9v11" />'),
+  sat: i('<circle cx="12" cy="12" r="9"/><path d="M7 12h10" />'),
+  still: i('<circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/>'),
+  noimg: i('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 16l5-5 4 4 3-3 6 6"/><path d="M3 3l18 18"/>'),
+  cursor: i('<path d="M5 3l13 9-6 1 3.5 6.5-2.5 1.5-3.5-6.5L5 18z"/>'),
+  dark: i('<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>'),
+  left: i('<path d="M4 6h16M4 10h10M4 14h16M4 18h10"/>'),
+  heads: i('<path d="M5 5v14M13 5v14M5 12h8"/><path d="M17 9l3-2v12"/>'),
+  line: i('<path d="M3 12h18" stroke-width="3"/><path d="M3 6h18M3 18h18" opacity=".4"/>'),
+  mag: i('<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21M8 10.5h5M10.5 8v5"/>'),
+  speak: i('<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>'),
+  focus: i('<rect x="3" y="7" width="18" height="10" rx="3"/><rect x="1" y="5" width="22" height="14" rx="4.5" stroke-dasharray="3 2.5"/>'),
+  target: i('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/>'),
+  unstick: i('<rect x="3" y="3" width="18" height="5" rx="1.5"/><path d="M12 11v9M8.5 16.5L12 20l3.5-3.5"/>'),
+};
+const leveled = [
+  { key: 'text', label: 'Bigger text', icon: icons.text },
+  { key: 'lh', label: 'Line height', icon: icons.lh },
+  { key: 'ls', label: 'Letter spacing', icon: icons.ls },
+];
+const reading = [
+  { key: 'readable', label: 'Readable font', icon: icons.font },
+  { key: 'left', label: 'Align text left', icon: icons.left },
+  { key: 'links', label: 'Highlight links', icon: icons.links },
+  { key: 'headings', label: 'Highlight headings', icon: icons.heads },
+  { key: 'guide', label: 'Reading mask', icon: icons.guide },
+  { key: 'line', label: 'Reading line', icon: icons.line },
+];
+const colour = [
+  { key: 'contrast', label: 'High contrast', icon: icons.contrast },
+  { key: 'dark', label: 'Dark mode', icon: icons.dark },
+  { key: 'gray', label: 'Grayscale', icon: icons.gray },
+  { key: 'lowsat', label: 'Low saturation', icon: icons.sat },
+  { key: 'still', label: 'Stop animations', icon: icons.still },
+  { key: 'noimg', label: 'Hide images', icon: icons.noimg },
+];
+const nav = [
+  { key: 'speak', label: 'Read aloud', icon: icons.speak },
+  { key: 'mag', label: 'Text magnifier', icon: icons.mag },
+  { key: 'focus', label: 'Keyboard focus', icon: icons.focus },
+  { key: 'targets', label: 'Bigger targets', icon: icons.target },
+  { key: 'cursor', label: 'Big cursor', icon: icons.cursor },
+  { key: 'unstick', label: 'Stop sticky bars', icon: icons.unstick },
+];
+// Each profile turns on a set of the tools above. Who it is for is in its title (shown on hover and read by screen readers).
+const profiles = [
+  { key: 'lowvision', label: 'Low vision', hint: 'Bigger text, high contrast, highlighted links, keyboard focus and a big cursor' },
+  { key: 'colorblind', label: 'Color blind', hint: 'Underlined, highlighted links and headings so nothing depends on color alone' },
+  { key: 'dyslexia', label: 'Dyslexia', hint: 'Readable font, wider spacing, text aligned left and a reading line' },
+  { key: 'adhd', label: 'ADHD', hint: 'Reading mask, no animations, calmer colors and highlighted headings' },
+  { key: 'cognitive', label: 'Cognitive and learning', hint: 'Readable font, highlighted headings, read aloud, no animations' },
+  { key: 'autism', label: 'Autism and sensory', hint: 'No animations, calmer colors, text aligned left, highlighted headings' },
+  { key: 'seizure', label: 'Seizure safe', hint: 'Stops all animation and softens colors' },
+  { key: 'light', label: 'Light sensitive', hint: 'Dark mode, softer colors and no animations' },
+  { key: 'motor', label: 'Motor and keyboard', hint: 'Bigger targets, a strong keyboard focus outline, big cursor, no sticky bars' },
+  { key: 'older', label: 'Older adults', hint: 'Bigger text, more line height, bigger targets and a big cursor' },
+];
+---
+<button class="a11y-fab" type="button" aria-haspopup="dialog" aria-controls="a11y-panel" aria-label="Accessibility options" data-a11y-open>
+  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="4.2" r="2.2"/><path d="M4.5 7.6c-.6-.15-1.1.25-1.15.8-.05.5.3.9.8 1l4.6 1.1v3.2l-1.7 6.3c-.15.6.2 1.15.8 1.3.55.12 1.1-.2 1.25-.75L11 15.2h2l1.9 5.35c.15.55.7.87 1.25.75.6-.15.95-.7.8-1.3l-1.7-6.3v-3.2l4.6-1.1c.5-.1.85-.5.8-1-.05-.55-.55-.95-1.15-.8-2.4.55-4.7.85-7.5.85s-5.1-.3-7.5-.85z"/></svg>
+</button>
+<dialog id="a11y-panel" class="a11y-panel" aria-labelledby="a11y-title" data-no-reveal>
+  <div class="a11y-head">
+    <h2 id="a11y-title">Accessibility</h2>
+    <div class="a11y-head-actions">
+      <button type="button" class="a11y-reset" data-a11y-reset>Reset all</button>
+      <button type="button" class="a11y-close" aria-label="Close accessibility options" data-a11y-close>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+  </div>
+  <div class="a11y-body">
+    <h3 id="a11y-prof">Profiles</h3>
+    <div class="a11y-profiles" role="group" aria-labelledby="a11y-prof">
+      {profiles.map((p) => <button type="button" class="a11y-pill" aria-pressed="false" data-profile={p.key} title={p.hint} aria-describedby={`a11y-hint-${p.key}`}>{p.label}</button>)}
+      {profiles.map((p) => <span class="sr-only" id={`a11y-hint-${p.key}`}>{p.hint}</span>)}
+    </div>
+    <h3 id="a11y-text">Text and reading</h3>
+    <div class="a11y-grid" role="group" aria-labelledby="a11y-text">
+      {leveled.map((t) => (
+        <button type="button" class="a11y-tile" aria-pressed="false" data-level={t.key} aria-label={`${t.label}, off`}>
+          <Fragment set:html={t.icon} />
+          <span>{t.label}</span>
+          <span class="a11y-bars" aria-hidden="true"><i></i><i></i><i></i></span>
+        </button>
+      ))}
+      {reading.map((t) => (
+        <button type="button" class="a11y-tile" aria-pressed="false" data-toggle={t.key}>
+          <Fragment set:html={t.icon} />
+          <span>{t.label}</span>
+        </button>
+      ))}
+    </div>
+    <h3 id="a11y-colour">Color and motion</h3>
+    <div class="a11y-grid" role="group" aria-labelledby="a11y-colour">
+      {colour.map((t) => (
+        <button type="button" class="a11y-tile" aria-pressed="false" data-toggle={t.key}>
+          <Fragment set:html={t.icon} />
+          <span>{t.label}</span>
+        </button>
+      ))}
+    </div>
+    <h3 id="a11y-nav">Listening and navigation</h3>
+    <div class="a11y-grid" role="group" aria-labelledby="a11y-nav">
+      {nav.map((t) => (
+        <button type="button" class="a11y-tile" aria-pressed="false" data-toggle={t.key}>
+          <Fragment set:html={t.icon} />
+          <span>{t.label}</span>
+        </button>
+      ))}
+    </div>
+    <p class="a11y-foot">Your choices are saved on this device.</p>
+    <a class="a11y-statement" href="/accessibility/">Accessibility statement</a>
+    <p class="sr-only" role="status" aria-live="polite" data-a11y-live></p>
+  </div>
+</dialog>
+<div class="reading-guide" aria-hidden="true"></div>
+<div class="reading-line" aria-hidden="true"></div>
+<div class="magbox" aria-hidden="true" hidden></div>
+
+<script>
+  type State = Record<string, number | boolean>;
+  const KEY = 'site-a11y';
+  const LEVELED = ['text', 'lh', 'ls'];
+  const TOGGLES = ['readable', 'left', 'links', 'headings', 'guide', 'line', 'contrast', 'dark', 'gray', 'lowsat', 'still', 'noimg', 'speak', 'mag', 'focus', 'targets', 'cursor', 'unstick'];
+  const PROFILES: Record<string, State> = {
+    lowvision: { text: 2, contrast: true, links: true, focus: true, cursor: true },
+    colorblind: { links: true, headings: true },
+    dyslexia: { readable: true, ls: 1, lh: 1, left: true, line: true },
+    adhd: { guide: true, still: true, lowsat: true, headings: true },
+    cognitive: { readable: true, headings: true, speak: true, still: true },
+    autism: { still: true, lowsat: true, left: true, headings: true },
+    seizure: { still: true, lowsat: true },
+    light: { dark: true, lowsat: true, still: true },
+    motor: { targets: true, focus: true, cursor: true, unstick: true },
+    older: { text: 1, lh: 1, targets: true, cursor: true },
+  };
+  const root = document.documentElement;
+  const panel = document.getElementById('a11y-panel') as HTMLDialogElement | null;
+  const fab = document.querySelector<HTMLButtonElement>('[data-a11y-open]');
+  const live = document.querySelector<HTMLElement>('[data-a11y-live]');
+  const guide = document.querySelector<HTMLElement>('.reading-guide');
+  const line = document.querySelector<HTMLElement>('.reading-line');
+  const mag = document.querySelector<HTMLElement>('.magbox');
+  const canSpeak = 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined';
+  if (!canSpeak) document.querySelector<HTMLElement>('[data-toggle="speak"]')?.setAttribute('hidden', '');
+
+  const load = (): State => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch { return {}; } };
+  const save = (s: State) => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* private mode: applies for this page only */ } };
+  let state = load();
+
+  function apply() {
+    for (const k of LEVELED) {
+      for (let n = 1; n <= 3; n++) root.classList.toggle(`a11y-${k}-${n}`, state[k] === n);
+    }
+    for (const k of TOGGLES) root.classList.toggle(`a11y-${k}`, state[k] === true);
+    // UI
+    document.querySelectorAll<HTMLButtonElement>('[data-level]').forEach((b) => {
+      const k = b.dataset.level!; const n = Number(state[k] || 0);
+      b.setAttribute('aria-pressed', String(n > 0));
+      const label = b.querySelector('span')!.textContent;
+      b.setAttribute('aria-label', `${label}, ${n ? `level ${n} of 3` : 'off'}`);
+      b.querySelectorAll('.a11y-bars i').forEach((bar, i) => bar.classList.toggle('on', i < n));
+    });
+    document.querySelectorAll<HTMLButtonElement>('[data-toggle]').forEach((b) => b.setAttribute('aria-pressed', String(state[b.dataset.toggle!] === true)));
+    document.querySelectorAll<HTMLButtonElement>('[data-profile]').forEach((b) => {
+      const p = PROFILES[b.dataset.profile!];
+      b.setAttribute('aria-pressed', String(Object.entries(p).every(([k, v]) => state[k] === v)));
+    });
+    window.dispatchEvent(new CustomEvent('a11y-change', { detail: state }));
+  }
+  const say = (msg: string) => { if (live) { live.textContent = ''; setTimeout(() => (live.textContent = msg), 30); } };
+  const commit = (msg: string) => { save(state); apply(); say(msg); };
+
+  document.querySelectorAll<HTMLButtonElement>('[data-level]').forEach((b) => b.addEventListener('click', () => {
+    const k = b.dataset.level!; const n = (Number(state[k] || 0) + 1) % 4;
+    if (n) state[k] = n; else delete state[k];
+    commit(`${b.querySelector('span')!.textContent} ${n ? `level ${n}` : 'off'}`);
+  }));
+  document.querySelectorAll<HTMLButtonElement>('[data-toggle]').forEach((b) => b.addEventListener('click', () => {
+    const k = b.dataset.toggle!;
+    if (state[k] === true) delete state[k]; else state[k] = true;
+    if (k === 'gray' && state.gray) delete state.lowsat;
+    if (k === 'lowsat' && state.lowsat) delete state.gray;
+    if (k === 'speak' && !state.speak) stopSpeaking();
+    if (k === 'mag' && !state.mag) hideMag();
+    commit(`${b.querySelector('span')!.textContent} ${state[k] ? 'on' : 'off'}`);
+  }));
+  document.querySelectorAll<HTMLButtonElement>('[data-profile]').forEach((b) => b.addEventListener('click', () => {
+    const p = PROFILES[b.dataset.profile!];
+    const on = b.getAttribute('aria-pressed') === 'true';
+    for (const [k, v] of Object.entries(p)) { if (on) delete state[k]; else state[k] = v; }
+    commit(`${b.textContent?.trim()} profile ${on ? 'off' : 'on'}`);
+  }));
+  document.querySelector('[data-a11y-reset]')?.addEventListener('click', () => { state = {}; stopSpeaking(); hideMag(); commit('All accessibility settings reset'); });
+
+  // Open and close: a native modal dialog traps focus and closes on Escape; focus returns to the button.
+  fab?.addEventListener('click', () => { panel?.showModal(); fab.setAttribute('aria-expanded', 'true'); });
+  document.querySelector('[data-a11y-close]')?.addEventListener('click', () => panel?.close());
+  panel?.addEventListener('close', () => { fab?.setAttribute('aria-expanded', 'false'); fab?.focus(); });
+  panel?.addEventListener('click', (e) => { if (e.target === panel) panel.close(); });
+  fab?.setAttribute('aria-expanded', 'false');
+
+  // Reading guide follows the pointer, or the focused element when using a keyboard.
+  // The reading line sits just under the pointer's line of text.
+  const on = (k: string) => root.classList.contains(`a11y-${k}`);
+  const place = (y: number) => {
+    if (on('guide')) guide?.style.setProperty('--guide-top', `${Math.max(0, y - 36)}px`);
+    if (on('line')) line?.style.setProperty('--line-top', `${Math.max(0, y + 14)}px`);
+  };
+  addEventListener('pointermove', (e) => place(e.clientY), { passive: true });
+  addEventListener('focusin', (e) => {
+    if (!(e.target instanceof Element) || panel?.contains(e.target)) return;
+    const r = e.target.getBoundingClientRect(); place(r.top + r.height / 2);
+    if (on('speak') && blockOf(e.target)) speak(blockOf(e.target)!);
+    const fb = blockOf(e.target);
+    if (on('mag') && fb) showMag(fb, r.left, r.bottom);
+  });
+
+  // Text blocks the reader and magnifier understand.
+  const BLOCK = 'p, li, h1, h2, h3, h4, blockquote, figcaption, summary, label, td, th, dt, dd, a, button, .btn';
+  const blockOf = (t: EventTarget | null) => (t instanceof Element ? t.closest(BLOCK) : null);
+  const textOf = (el: Element) => (el.getAttribute('aria-label') || (el as HTMLElement).innerText || el.textContent || '').replace(/\s+/g, ' ').trim();
+
+  // Read aloud: the browser's own speech (Web Speech API); nothing is sent anywhere.
+  let speaking: Element | null = null;
+  function stopSpeaking() { if (canSpeak) speechSynthesis.cancel(); speaking?.classList.remove('a11y-speaking'); speaking = null; }
+  function speak(el: Element) {
+    if (!canSpeak) return;
+    const text = textOf(el).slice(0, 1200);
+    if (!text) return;
+    stopSpeaking();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'en-US'; u.rate = 0.95;
+    speaking = el; el.classList.add('a11y-speaking');
+    u.onend = () => { if (speaking === el) { el.classList.remove('a11y-speaking'); speaking = null; } };
+    speechSynthesis.speak(u);
+  }
+  // A tap or click on a block of text reads it; links and buttons are read on keyboard focus and still work normally.
+  addEventListener('click', (e) => {
+    if (!on('speak')) return;
+    const el = blockOf(e.target);
+    if (!el || panel?.contains(el) || el.closest('a, button')) return;
+    speak(el);
+  });
+
+  // Text magnifier: the text under the pointer, large, in a bubble beside it.
+  let magFor: Element | null = null;
+  function hideMag() { if (mag) mag.hidden = true; magFor = null; }
+  function showMag(el: Element, x: number, y: number) {
+    if (!mag) return;
+    magFor = el;
+    const text = textOf(el).slice(0, 400);
+    if (!text) return hideMag();
+    mag.textContent = text; mag.hidden = false;
+    const w = mag.offsetWidth, h = mag.offsetHeight;
+    mag.style.left = `${Math.min(Math.max(8, x + 16), innerWidth - w - 8)}px`;
+    mag.style.top = `${y + 24 + h > innerHeight ? Math.max(8, y - h - 16) : y + 24}px`;
+  }
+  addEventListener('pointerover', (e) => {
+    if (!on('mag') || e.pointerType === 'touch') return;
+    const el = blockOf(e.target);
+    if (!el || panel?.contains(el)) return hideMag();
+    showMag(el, e.clientX, e.clientY);
+  }, { passive: true });
+  // Scrolling moves a keyboard-focused bubble with its element; a pointer bubble just goes away.
+  addEventListener('scroll', () => {
+    if (!magFor) return;
+    const f = document.activeElement;
+    if (f && (f === magFor || magFor.contains(f))) { const r = magFor.getBoundingClientRect(); showMag(magFor, r.left, r.bottom); }
+    else hideMag();
+  }, { passive: true });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape') { hideMag(); stopSpeaking(); } });
+  apply();
+</script>

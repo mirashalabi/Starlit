@@ -9,7 +9,9 @@
 //   [data-unveil]      a photo is revealed from the bottom edge once, with a slow zoom-out.
 //   h2 word reveal     section headings rise word by word once, as they arrive.
 
-const rm = matchMedia('(prefers-reduced-motion: reduce)');
+const rmq = matchMedia('(prefers-reduced-motion: reduce)');
+// The accessibility menu's Stop animations (html.a11y-still) counts as reduced motion.
+const rm = { get matches() { return rmq.matches || document.documentElement.classList.contains('a11y-still'); }, addEventListener: rmq.addEventListener.bind(rmq) };
 type Fx = { el: HTMLElement; update: (vh: number) => void };
 const active = new Set<Fx>();
 const all: Fx[] = [];
@@ -218,5 +220,6 @@ function stop() {
 
 if (!rm.matches && 'IntersectionObserver' in window) start();
 rm.addEventListener?.('change', (e) => { if (e.matches) stop(); });
+window.addEventListener('a11y-change', () => { if (rm.matches) stop(); });
 
 export {};

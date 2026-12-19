@@ -21,6 +21,7 @@ export const pages: { path: string; lastmod?: string }[] = [
   { path: '/faq/' },
   { path: '/contact/' },
   { path: '/privacy/' },
+  { path: '/accessibility/' },
   { path: '/sitemap/' },
 ];
 void BUILT;

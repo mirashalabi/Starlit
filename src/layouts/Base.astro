@@ -1,12 +1,14 @@
 ---
 import '~/styles/theme.css';
 import '~/styles/motion.css';
+import '~/styles/a11y.css';
 import { site } from '~/config/site';
 import { siteUrl, isStaging, isAlwaysNoindex } from '~/config/staging';
 import { graph, type Crumb } from '~/lib/schema';
 import Header from '~/components/Header.astro';
 import Footer from '~/components/Footer.astro';
 import CtaBand from '~/components/CtaBand.astro';
+import A11yMenu from '~/components/A11yMenu.astro';
 import { HEADERS_VERSION } from '~/config/headers-version.mjs';
 import { existsSync } from 'node:fs';
 import Fonts from '~/components/Fonts.astro';
@@ -55,7 +57,7 @@ const ld = graph({ origin, path, title, description, crumbs, pageType, nodes, ma
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <script is:inline>document.documentElement.classList.add('js')</script>
+  <script is:inline>document.documentElement.classList.add('js');try{var s=JSON.parse(localStorage.getItem('site-a11y')||'{}')||{},c=document.documentElement.classList;['text','lh','ls'].forEach(function(k){if(s[k]>=1&&s[k]<=3)c.add('a11y-'+k+'-'+s[k])});['readable','left','links','headings','guide','line','contrast','dark','gray','lowsat','still','noimg','speak','mag','focus','targets','cursor','unstick'].forEach(function(k){if(s[k]===true)c.add('a11y-'+k)})}catch(e){}</script>
   <!-- Google Tag Manager GTM-PQQBCX5D (Kal, Nov 23 2026). Container hosts are allowed in public/_headers CSP. -->
   <script is:inline>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-PQQBCX5D');</script>
   <title>{title}</title>
@@ -100,11 +102,13 @@ const ld = graph({ origin, path, title, description, crumbs, pageType, nodes, ma
     {cta && <CtaBand />}
   </main>
   <Footer />
+  <A11yMenu />
   <div class="toast" role="status" aria-live="polite" data-toast></div>
   <script>
     import '~/scripts/motion';
     import '~/scripts/ui';
     import '~/scripts/scroll-fx';
+    import '~/scripts/fab-aside';
   </script>
 </body>
 </html>

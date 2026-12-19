@@ -21,6 +21,14 @@ const current = (href: string) => (href === '/' ? path === '/' : path.startsWith
       <a class="header-phone" href={site.phoneHref} aria-label={`Call Starlit at ${site.phone}`}><Icon name="phone" /><span class="header-phone__label">Call</span> {site.phone}</a>
       <a class="btn btn--gold btn--sm" href="/contact/">Get a Quote <span class="inq-count" data-inq-count hidden></span></a>
       <Social class="nav__social" />
+      <button type="button" class="btn btn--ghost btn--sm nav__a11y" data-a11y-open-alt>Accessibility options</button>
     </nav>
   </div>
 </header>
+<script>
+  // The phone menu's Accessibility options button closes the menu, then opens the same panel as the corner button.
+  document.querySelector('[data-a11y-open-alt]')?.addEventListener('click', () => {
+    if (document.body.classList.contains('nav-open')) document.querySelector<HTMLButtonElement>('.nav-toggle')?.click();
+    document.querySelector<HTMLButtonElement>('[data-a11y-open]')?.click();
+  });
+</script>

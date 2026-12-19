@@ -1,0 +1,25 @@
+---
+import Base from '~/layouts/Base.astro';
+import Crumbs from '~/components/Crumbs.astro';
+import { site } from '~/config/site';
+const crumbs = [{ name: 'Accessibility', path: '/accessibility/' }];
+---
+<Base title="Accessibility | Starlit Events & Photography" description="How to use the accessibility options on the Starlit Events & Photography website, and how to reach us if something is hard to use." crumbs={crumbs} solidHeader cta={false}>
+  <section class="page-head on-light">
+    <div class="wrap">
+      <Crumbs items={crumbs} />
+      <h1 class="display-l">Accessibility</h1>
+    </div>
+  </section>
+  <section class="section on-light" style="padding-top:clamp(32px,4vw,56px)">
+    <div class="wrap prose">
+      <h2>The accessibility menu</h2>
+      <p>Every page has an accessibility button in the bottom left corner, and the phone menu has an Accessibility options button. Both open the same menu.</p>
+      <p>It has profiles for low vision, color blindness, dyslexia, ADHD, cognitive and learning needs, autism and sensory needs, seizure safety, light sensitivity, motor and keyboard use, and older adults.</p>
+      <p>It also has single tools: bigger text, line height, letter spacing, a readable font, text aligned left, highlighted links and headings, a reading mask and reading line, high contrast, dark mode, grayscale, low saturation, stopping animations, hiding images, read aloud, a text magnifier, a stronger keyboard focus outline, bigger targets, a big cursor and stopping the header from following you down the page.</p>
+      <p>Your choices are saved in this browser only and are never sent to us. Read aloud uses your browser's own voice.</p>
+      <h2>If something is hard to use</h2>
+      <p>Call <a href={site.phoneHref}>{site.phone}</a> or email <a href={`mailto:${site.email}`}>{site.email}</a> and we will help you directly, and fix the page.</p>
+    </div>
+  </section>
+</Base>

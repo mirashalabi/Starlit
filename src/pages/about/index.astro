@@ -71,7 +71,7 @@ const photoFrom = Math.min(...photography.map((p) => p.from ?? Infinity));
       <div class="pillars" style="margin-top:clamp(56px,7vw,96px)">
         {pillars.map((p, i) => (
           <a class="pillar" href={p.href} style="min-height:clamp(380px,36vw,520px)">
-            <span class="pillar__img"><Photo name={p.photo} alt="" sizes="(min-width: 860px) 33vw, 100vw" /></span>
+            <span class="pillar__img"><Photo name={p.photo} alt="" sizes="(min-width: 1440px) 660px, (min-width: 860px) 46vw, 100vw" /></span>
             <span class="pillar__num">0{i + 1}</span>
             <h3>{p.title}</h3>
             <p>{p.text}</p>

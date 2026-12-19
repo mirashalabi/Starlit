@@ -57,7 +57,12 @@ const STAGGER_CAP = 8;
 // ---------------------------------------------------------------------------
 
 const reduceQuery = matchMedia('(prefers-reduced-motion: reduce)');
-let reduce = reduceQuery.matches;
+// The accessibility menu's Stop animations (html.a11y-still) counts as reduced motion.
+const still = () => document.documentElement.classList.contains('a11y-still');
+let reduce = reduceQuery.matches || still();
+window.addEventListener('a11y-change', () => {
+  if (still()) { reduce = true; document.querySelectorAll('[data-reveal]').forEach((el) => el.classList.add('is-in')); }
+});
 // v3.4: listen for the setting changing during the visit (10k scrub-pipeline rule:
 // the still/moving decision is re-evaluated live, not read once at load).
 reduceQuery.addEventListener?.('change', (e) => {

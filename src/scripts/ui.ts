@@ -3,7 +3,7 @@
 import { armLeadForm, turnstileToken, sendLead } from './turnstile-lazy';
 import { attribution } from './attribution';
 
-const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('a11y-still');
 const $ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector<T>(s);
 const $$ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => [...r.querySelectorAll<T>(s)];
 
@@ -289,7 +289,7 @@ if (form) {
   const items = list ? [...list.querySelectorAll<HTMLElement>('[data-city]')] : [];
   const btn = document.querySelector<HTMLButtonElement>('[data-city-pause]');
   const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
-  if (v && !matchMedia('(prefers-reduced-motion: reduce)').matches && !conn?.saveData) {
+  if (v && !matchMedia('(prefers-reduced-motion: reduce)').matches && !document.documentElement.classList.contains('a11y-still') && !conn?.saveData) {
     const phone = matchMedia('(max-width: 700px)');
     const cues = (v.dataset.cues || '').split(',').map((c) => { const [t, n] = c.split(':'); return { t: Number(t), n }; });
     // City index: the city on screen is bright with a gold rule that draws across while its footage plays.
