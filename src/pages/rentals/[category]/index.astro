@@ -1,6 +1,7 @@
 ---
 import Base from '~/layouts/Base.astro';
 import Crumbs from '~/components/Crumbs.astro';
+import Photo from '~/components/Photo.astro';
 import RentalBrowser from '~/components/RentalBrowser.astro';
 import { categories, categoryUrl, inCategory, rentalUrl, fit, type Category } from '~/lib/data';
 
@@ -13,6 +14,11 @@ const crumbs = [{ name: 'Rentals', path: '/rentals/' }, { name: c.name, path: ca
 const sample = items.slice(0, 4).map((r) => r.name).join(', ');
 const prices = items.map((r) => r.price).filter((n): n is number => n != null);
 const from = prices.length ? Math.min(...prices) : null;
+// Categories with a photo header: a real photo of décor in use at one of Starlit's events. Others keep the plain header.
+const heroes: Record<string, { photo: string; alt: string }> = {
+  'decor-and-display': { photo: 'events/80s-disco-party-5', alt: 'Flowers, disco balls and party props in front of a rainbow tinsel curtain' },
+};
+const hero = heroes[c.slug];
 ---
 <Base
   title={fit([`${c.name} Rentals in Ottawa, Montreal & Toronto | Starlit`, `${c.name} Rentals, Ottawa, Montreal & Toronto`, `${c.name} Rentals | Starlit Events`], 65)}
@@ -20,16 +26,29 @@ const from = prices.length ? Math.min(...prices) : null;
   ogImage={`/og/rentals-${c.slug}.jpg`}
   crumbs={crumbs}
   pageType="CollectionPage"
-  solidHeader
+  solidHeader={!hero}
+  heroPhoto={hero?.photo}
+  heroSizes="100vw"
   nodes={(abs) => [{ '@type': 'ItemList', '@id': abs(`${categoryUrl(c.name)}#list`), name: `${c.name} rentals`, numberOfItems: items.length, itemListElement: items.map((r, i) => ({ '@type': 'ListItem', position: i + 1, url: abs(rentalUrl(r)), name: r.name })) }]}
 >
-  <section class="page-head on-light">
-    <div class="wrap">
-      <Crumbs items={crumbs} />
-      <h1 class="display-l">{c.name}</h1>
-      <p class="lead muted" style="margin:0">{items.length} items, priced by the day. Add items to your inquiry using the “Add to Inquiry” button. You can review and submit your inquiry on the <a href="/contact/">Contact Us</a> page.</p>
-    </div>
-  </section>
+  {hero ? (
+    <section class="page-hero page-hero--short page-hero--busy" data-hero>
+      <div class="hero__media" data-parallax><Photo name={hero.photo} alt={hero.alt} eager sizes="100vw" /></div>
+      <div class="wrap page-hero__inner" data-parallax-content>
+        <Crumbs items={crumbs} />
+        <h1 class="display-xl">{c.name}</h1>
+        <p>{items.length} items, priced by the day. Add items to your inquiry using the “Add to Inquiry” button. You can review and submit your inquiry on the <a href="/contact/">Contact Us</a> page.</p>
+      </div>
+    </section>
+  ) : (
+    <section class="page-head on-light">
+      <div class="wrap">
+        <Crumbs items={crumbs} />
+        <h1 class="display-l">{c.name}</h1>
+        <p class="lead muted" style="margin:0">{items.length} items, priced by the day. Add items to your inquiry using the “Add to Inquiry” button. You can review and submit your inquiry on the <a href="/contact/">Contact Us</a> page.</p>
+      </div>
+    </section>
+  )}
   <section class="section on-light" style="padding-top:clamp(40px,5vw,72px)">
     <div class="wrap"><RentalBrowser items={items} current={c.name} eagerCards={3} /></div>
   </section>
