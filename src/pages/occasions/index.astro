@@ -12,13 +12,15 @@ const crumbs = [{ name: 'Events', path: '/events/' }, { name: 'Occasions', path:
   ogImage="/og/events.jpg"
   crumbs={crumbs}
   pageType="CollectionPage"
-  solidHeader
+  heroPhoto="events/80s-disco-party-3"
+  heroSizes="100vw"
 >
-  <section class="page-head on-light">
-    <div class="wrap">
+  <section class="page-hero page-hero--short page-hero--busy" data-hero>
+    <div class="hero__media" data-parallax><Photo name="events/80s-disco-party-3" alt="Back to the 80s backdrop with a colourful balloon garland" eager sizes="100vw" /></div>
+    <div class="wrap page-hero__inner" data-parallax-content>
       <Crumbs items={crumbs} />
-      <h1 class="display-l">Occasions in <em>Ottawa</em></h1>
-      <p class="lead muted">Through the year, Starlit plans, styles and photographs celebrations of every kind across Ottawa, Montreal and Toronto.</p>
+      <h1 class="display-xl">Occasions in <em>Ottawa</em></h1>
+      <p>Through the year, Starlit plans, styles and photographs celebrations of every kind across Ottawa, Montreal and Toronto.</p>
     </div>
   </section>
   <section class="section on-light" aria-label="All occasions">

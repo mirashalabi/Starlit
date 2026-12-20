@@ -1029,3 +1029,11 @@ body:has(.hero--city) .site-header[data-scrolled] .header-phone:hover { backgrou
   .nav { flex: 1; }
   .nav__list { margin-inline: auto; gap: clamp(38px, 2.6vw, 64px); }
 }
+
+/* Busy, bright header photos (Occasions balloons, FAQ roses): a deeper shade behind the text, like the home hero,
+   so the headline, lead and breadcrumbs read on every width (contrast_px, Dec 19 2026). */
+.page-hero--busy::after {
+  background:
+    linear-gradient(180deg, rgb(21 18 14 / .62) 0%, rgb(21 18 14 / .4) 30%, rgb(21 18 14 / .86) 100%),
+    linear-gradient(90deg, rgb(21 18 14 / .78) 0%, rgb(21 18 14 / .5) 45%, rgb(21 18 14 / .1) 85%);
+}

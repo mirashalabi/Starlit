@@ -1,6 +1,7 @@
 ---
 import Base from '~/layouts/Base.astro';
 import Crumbs from '~/components/Crumbs.astro';
+import Photo from '~/components/Photo.astro';
 import Faq from '~/components/Faq.astro';
 import { faqGroups, allFaqs } from '~/config/faq';
 const crumbs = [{ name: 'FAQ', path: '/faq/' }];
@@ -11,17 +12,23 @@ const crumbs = [{ name: 'FAQ', path: '/faq/' }];
   ogImage="/og/home.jpg"
   crumbs={crumbs}
   mainEntity="#faq"
-  solidHeader
+  heroPhoto="events/romantic-proposal-1"
+  heroSizes="100vw"
   nodes={(abs) => [{
     '@type': 'FAQPage',
     '@id': abs('/faq/#faq'),
     mainEntity: allFaqs.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
   }]}
 >
-  <section class="page-head on-light">
-    <div class="wrap">
+  <section class="page-hero page-hero--short page-hero--busy" data-hero>
+    <div class="hero__media" data-parallax><Photo name="events/romantic-proposal-1" alt="Red rose arch with a Will You Marry Me neon sign overlooking a river" eager sizes="100vw" /></div>
+    <div class="wrap page-hero__inner" data-parallax-content>
       <Crumbs items={crumbs} />
-      <h1 class="display-l">Frequently Asked <em>Questions</em></h1>
+      <h1 class="display-xl">Frequently Asked <em>Questions</em></h1>
+    </div>
+  </section>
+  <section class="page-head on-light" style="padding-block:clamp(28px,3.5vw,48px) 0">
+    <div class="wrap">
       <nav class="faq__jump" aria-label="FAQ topics">
         {faqGroups.map((g) => <a class="chip" href={`#${g.id}`}>{g.title}</a>)}
       </nav>
